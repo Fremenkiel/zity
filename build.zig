@@ -8,10 +8,14 @@ const std = @import("std");
 // know when a step doesn't need to be re-run).
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{
+        .preferred_optimize_mode = .ReleaseSafe,
+    });
 
     const mod = b.addModule("zity", .{
         .root_source_file = b.path("src/root.zig"),
         .target = target,
+        .optimize = optimize,
     });
 
     const lib = b.addLibrary(.{
@@ -22,11 +26,49 @@ pub fn build(b: *std.Build) void {
 
     b.installArtifact(lib);
 
+    const test_mod = b.createModule(.{
+        .root_source_file = b.path("src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    test_mod.linkLibrary(buildLibCityhash102(b, target, optimize));
+
     const lib_tests = b.addTest(.{
-        .root_module = lib.root_module,
+        .root_module = test_mod,
+        .use_llvm = true,
     });
     const run_lib_tests = b.addRunArtifact(lib_tests);
 
     const test_step = b.step("test", "Run library tests");
     test_step.dependOn(&run_lib_tests.step);
+}
+
+fn buildLibCityhash102(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+) *std.Build.Step.Compile {
+    const mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .link_libcpp = true,
+    });
+    mod.addIncludePath(b.path("cityhash102/include"));
+
+    mod.addCSourceFiles(.{
+        .root = b.path("cityhash102/src"),
+        .files = &.{"city.cc", "wrapper.cc" },
+        .flags = &.{"-std=c++20"},
+    });
+
+    const lib = b.addLibrary(.{
+        .name = "cityhash102",
+        .root_module = mod,
+        .linkage = .static,
+    });
+
+    lib.installHeader(b.path("cityhash102/include/city.h"), "cityhash102/city.h");
+
+    return lib;
 }
