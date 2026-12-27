@@ -26,21 +26,23 @@ pub fn build(b: *std.Build) void {
 
     b.installArtifact(lib);
 
-    const test_mod = b.createModule(.{
-        .root_source_file = b.path("src/root.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
-    test_mod.linkLibrary(buildLibCityhash102(b, target, optimize));
+    if (b.option(bool, "tests", "Enable tests using the bundled C++ reference") orelse false) {
+        const test_mod = b.createModule(.{
+            .root_source_file = b.path("src/root.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        test_mod.linkLibrary(buildLibCityhash102(b, target, optimize));
 
-    const lib_tests = b.addTest(.{
-        .root_module = test_mod,
-        .use_llvm = true,
-    });
-    const run_lib_tests = b.addRunArtifact(lib_tests);
+        const lib_tests = b.addTest(.{
+            .root_module = test_mod,
+            .use_llvm = true,
+        });
+        const run_lib_tests = b.addRunArtifact(lib_tests);
 
-    const test_step = b.step("test", "Run library tests");
-    test_step.dependOn(&run_lib_tests.step);
+        const test_step = b.step("test", "Run library tests");
+        test_step.dependOn(&run_lib_tests.step);
+    }
 }
 
 fn buildLibCityhash102(

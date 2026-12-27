@@ -91,17 +91,34 @@ Run from the zity checkout:
 
 ```sh
 zig build
-zig build test
+zig build test -Dtests=true
 ```
 
 To use the preferred safe release mode:
 
 ```sh
 zig build -Drelease=true
-zig build test -Drelease=true
+zig build test -Dtests=true -Drelease=true
 ```
 
-Tests compare the Zig implementation against the bundled C++ CityHash reference, including randomized inputs.
+Tests compare the Zig implementation against the bundled C++ CityHash reference, including randomized inputs. Enable them explicitly with `-Dtests=true` from a full repository checkout; the distributed package excludes the C++ reference sources, and normal library builds do not configure them.
+
+### GitHub Actions / Linux Docker tests
+
+GitHub Actions runs the build and tests in both Debug and ReleaseSafe modes using
+Ubuntu 24.04 and Zig 0.17.1. Run the same checks locally with Docker and Make:
+
+```sh
+make test-linux
+# `make test` is an alias for the same checks.
+```
+
+The container copies the working tree (including uncommitted changes) from a
+read-only mount and uses fresh build caches, leaving your checkout untouched.
+No privileged container or host Zig installation is required. Both amd64 and
+arm64 Docker hosts are supported.
+
+To test another Zig version, use `make test-linux ZIG_VERSION=<version>`.
 
 ## License
 
